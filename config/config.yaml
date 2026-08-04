@@ -37,9 +37,9 @@ model:
   # Chemin de sauvegarde des modèles
   model_dir: "models"
   # Nom du fichier modèle
-  model_filename: "ids_model.joblib"
+  model_filename: "production_snort_model.joblib"
   # Nom du fichier pipeline de préprocessing
-  pipeline_filename: "preprocessing_pipeline.joblib"
+  pipeline_filename: "production_snort_pipeline.joblib"
   # Paramètres Random Forest
   random_forest:
     n_estimators: 200

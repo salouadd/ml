@@ -50,11 +50,7 @@ from sklearn.metrics import (
 from sklearn.model_selection import StratifiedKFold, cross_val_score, train_test_split
 
 from src.feature_extraction import SnortFeatureExtractor, charger_config
-from src.preprocessing import (
-    PipelinePreprocessing,
-    adapter_cicids2017,
-    adapter_nsl_kdd,
-)
+from src.preprocessing import PipelinePreprocessing
 
 # --- Configuration du logger ---
 logger = logging.getLogger("ids_ml.training")
@@ -431,15 +427,9 @@ class EntraneurModele:
             "Chargement du dataset '%s' depuis %s", type_dataset, chemin_dataset
         )
 
-        # Chargement et adaptation du dataset
-        if type_dataset == "nsl_kdd":
-            df = adapter_nsl_kdd(chemin_dataset)
-        elif type_dataset == "cicids2017":
-            df = adapter_cicids2017(chemin_dataset)
-        else:
-            # Format personnalisé — chargement direct
-            df = pd.read_csv(chemin_dataset)
-            logger.info("Dataset personnalisé chargé — %d lignes", len(df))
+        # Chargement direct du dataset (format CSV avec colonnes Snort attendues)
+        df = pd.read_csv(chemin_dataset)
+        logger.info("Dataset chargé — %d lignes", len(df))
 
         # Entraînement
         metriques = self.entrainer(df, algorithme=algorithme)

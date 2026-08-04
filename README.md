@@ -24,22 +24,24 @@ Le module ML s'insère **avant** le scoring de risque dans n8n pour :
 
 ## État Actuel
 
-Le système a été implémenté et entraîné avec succès sur le dataset **NSL-KDD**.
+Le projet implémente désormais deux pipelines distincts pour garantir la rigueur académique et la viabilité en production :
 
-**Performances du modèle (Random Forest) :**
-- **Accuracy** : 99.59%
-- **F1-Score** : 99.59%
-- **AUC-ROC** : 99.98%
-- **Validation croisée (5-fold)** : 99.59% (±0.04%)
+### 1. Modèle Académique (NSL-KDD Benchmark)
+Ce modèle est utilisé pour la validation scientifique. Il utilise les 41 features officielles de NSL-KDD et respecte strictement la séparation Train/Test.
 
-**Top 5 Features utilisées :**
-1. `packet_size` (39.5%)
-2. `src_ip_frequency` (14.0%)
-3. `alert_rate_per_minute` (10.8%)
-4. `dest_port` (10.5%)
-5. `signature_id_freq` (8.2%)
+**Performances du modèle (Random Forest sur `KDDTest+`) :**
+- **Accuracy globale** : 74.68%
+- **Détection des classes** :
+  - **DoS** : F1 = 86.9%
+  - **Normal** : F1 = 77.5%
+  - **Probe** : F1 = 70.3%
+  - **R2L** : F1 = 0.9% (Classe difficile / concept drift)
+  - **U2R** : F1 = 2.8% (Classe rare)
 
-Le modèle sérialisé est sauvegardé dans `models/` et l'API FastAPI est actuellement **en cours d'exécution** sur `http://localhost:8000`.
+Ces résultats reflètent le niveau de difficulté réel du dataset NSL-KDD lorsque le modèle fait face à des attaques inédites dans le Test set. Le modèle est sauvegardé sous `models/nsl_kdd_benchmark.joblib`.
+
+### 2. Modèle de Production (Snort/n8n)
+Ce modèle (14 features réseau et temporelles) est conçu pour s'exécuter en temps réel dans le SOC. Il doit être entraîné sur vos propres logs annotés depuis Elasticsearch. Il est sauvegardé sous `models/production_snort_model.joblib`. L'API FastAPI charge ce modèle par défaut.
 
 ## Installation
 
@@ -60,20 +62,24 @@ pip install xgboost>=1.7.0
 
 ## Utilisation
 
-### 1. Entraînement initial (dataset public)
+### 1. Benchmark Académique (Validation scientifique)
+
+Pour reproduire les résultats sur NSL-KDD (nécessite `KDDTrain+.txt` et `KDDTest+.txt` dans le dossier `data/`) :
 
 ```bash
-# Avec NSL-KDD
-python -m src.training --dataset data/KDDTrain+.txt --type nsl_kdd
-
-# Avec CICIDS2017
-python -m src.training --dataset data/Friday-WorkingHours-Afternoon-DDos.pcap_ISCX.csv --type cicids2017
-
-# Avec XGBoost
-python -m src.training --dataset data/KDDTrain+.txt --type nsl_kdd --algorithme xgboost
+python -m src.training_benchmark
 ```
+Le modèle d'évaluation est sauvegardé sous `models/nsl_kdd_benchmark.joblib`.
 
-Le modèle et le pipeline sont sauvegardés dans `models/`.
+### 2. Entraînement de Production (SOC)
+
+Pour entraîner le modèle de production sur vos propres données Snort (doivent contenir 14 features + label) :
+
+```bash
+# Exemple sur des données préalablement extraites d'ES
+python -m src.training --dataset data/mes_logs_annotes.csv --type custom
+```
+Le modèle de production est sauvegardé sous `models/production_snort_model.joblib`.
 
 ### 2. Extraction de features depuis Elasticsearch
 
