@@ -1,0 +1,112 @@
+{
+  "date_entrainement": "2026-08-04T22:19:27.315006+00:00",
+  "algorithme": "random_forest",
+  "metriques": {
+    "accuracy": 0.9959,
+    "precision": 0.9959,
+    "recall": 0.9959,
+    "f1_score": 0.9959,
+    "auc_roc": 0.9998,
+    "matrice_confusion": [
+      [
+        13443,
+        26
+      ],
+      [
+        77,
+        11649
+      ]
+    ],
+    "cv_f1_mean": 0.9959,
+    "cv_f1_std": 0.0004
+  },
+  "nombre_features": 16,
+  "noms_features": [
+    "src_port",
+    "dest_port",
+    "packet_size",
+    "priority",
+    "hour_of_day",
+    "day_of_week",
+    "src_ip_frequency",
+    "dest_port_frequency",
+    "alert_rate_per_minute",
+    "unique_dest_count",
+    "port_diff",
+    "signature_id_freq",
+    "protocol_ICMP",
+    "protocol_TCP",
+    "protocol_UDP",
+    "is_private_ip"
+  ],
+  "classes": [
+    "0",
+    "1"
+  ],
+  "top_features": [
+    {
+      "feature": "packet_size",
+      "importance": 0.39491865994000164
+    },
+    {
+      "feature": "src_ip_frequency",
+      "importance": 0.13973212876226115
+    },
+    {
+      "feature": "alert_rate_per_minute",
+      "importance": 0.10798444805930993
+    },
+    {
+      "feature": "dest_port",
+      "importance": 0.10484801236767875
+    },
+    {
+      "feature": "signature_id_freq",
+      "importance": 0.08156603334695703
+    },
+    {
+      "feature": "unique_dest_count",
+      "importance": 0.04651813673142766
+    },
+    {
+      "feature": "protocol_UDP",
+      "importance": 0.04356159468759471
+    },
+    {
+      "feature": "dest_port_frequency",
+      "importance": 0.032086332648148225
+    },
+    {
+      "feature": "protocol_ICMP",
+      "importance": 0.023310135522379385
+    },
+    {
+      "feature": "protocol_TCP",
+      "importance": 0.018237132683802268
+    },
+    {
+      "feature": "src_port",
+      "importance": 0.0023014894766002826
+    },
+    {
+      "feature": "port_diff",
+      "importance": 0.0023014358567934865
+    },
+    {
+      "feature": "hour_of_day",
+      "importance": 0.0016254745746905248
+    },
+    {
+      "feature": "day_of_week",
+      "importance": 0.0010089853423550107
+    },
+    {
+      "feature": "priority",
+      "importance": 0.0
+    },
+    {
+      "feature": "is_private_ip",
+      "importance": 0.0
+    }
+  ]
+}

@@ -1,0 +1,109 @@
+# =============================================================================
+# Configuration centralisée — Système IDS ML pour SOC
+# =============================================================================
+
+# --- Connexion Elasticsearch ---
+elasticsearch:
+  hosts:
+    - "http://localhost:9200"
+  # Authentification (décommenter si activée)
+  # username: "elastic"
+  # password: "changeme"
+  index_pattern: "snort-*"
+  scroll_size: 1000          # Nombre de documents par batch (Scroll API)
+  scroll_timeout: "5m"       # Durée de vie du contexte scroll
+  request_timeout: 30        # Timeout des requêtes en secondes
+
+# --- Mapping des champs Snort dans Elasticsearch ---
+# Adapter selon votre configuration Logstash (format alert_fast)
+field_mapping:
+  timestamp: "@timestamp"
+  src_ip: "src_ip"
+  dest_ip: "dest_ip"
+  src_port: "src_port"
+  dest_port: "dest_port"
+  protocol: "protocol"
+  signature_id: "signature_id"
+  signature_msg: "signature_msg"
+  priority: "priority"
+  packet_size: "packet_size"
+  # Champ optionnel pour le label (si annoté manuellement)
+  label: "label"
+
+# --- Paramètres du modèle ML ---
+model:
+  # Algorithme : "random_forest" ou "xgboost"
+  algorithm: "random_forest"
+  # Chemin de sauvegarde des modèles
+  model_dir: "models"
+  # Nom du fichier modèle
+  model_filename: "ids_model.joblib"
+  # Nom du fichier pipeline de préprocessing
+  pipeline_filename: "preprocessing_pipeline.joblib"
+  # Paramètres Random Forest
+  random_forest:
+    n_estimators: 200
+    max_depth: 20
+    min_samples_split: 5
+    min_samples_leaf: 2
+    class_weight: "balanced"
+    random_state: 42
+    n_jobs: -1
+  # Paramètres XGBoost (si installé)
+  xgboost:
+    n_estimators: 200
+    max_depth: 8
+    learning_rate: 0.1
+    subsample: 0.8
+    colsample_bytree: 0.8
+    random_state: 42
+    n_jobs: -1
+
+# --- Paramètres de validation ---
+validation:
+  n_splits: 5                # Nombre de folds pour Stratified K-Fold
+  test_size: 0.2             # Proportion du jeu de test
+  random_state: 42
+
+# --- Paramètres de l'API FastAPI ---
+api:
+  host: "0.0.0.0"
+  port: 8000
+  # Clé API simple pour protéger /retrain (à changer en production)
+  api_key: "changeme-ids-ml-secret-key"
+  # Seuils de confiance pour la classification
+  thresholds:
+    high: 0.85
+    medium: 0.60
+    low: 0.40
+
+# --- Réentraînement périodique ---
+retrain:
+  # Nombre de jours de données à extraire pour le réentraînement
+  lookback_days: 30
+  # Fréquence (pour référence, à configurer dans cron)
+  schedule: "0 2 * * 0"      # Chaque dimanche à 2h du matin
+
+# --- Features engineering ---
+features:
+  # Fenêtre glissante pour le calcul de fréquences (en minutes)
+  frequency_window_minutes: 60
+  # Features catégorielles à encoder
+  categorical_features:
+    - "protocol"
+    - "signature_id"
+  # Features numériques à normaliser
+  numerical_features:
+    - "src_port"
+    - "dest_port"
+    - "packet_size"
+    - "priority"
+    - "hour_of_day"
+    - "day_of_week"
+    - "src_ip_frequency"
+    - "dest_port_frequency"
+    - "alert_rate_per_minute"
+    - "unique_dest_count"
+  # Features booléennes
+  boolean_features:
+    - "is_private_ip"

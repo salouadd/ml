@@ -1,0 +1,160 @@
+{
+  "_comment": "Exemple de nœud HTTP Request n8n pour appeler l'API IDS ML",
+  "_usage": "Importer ce JSON dans votre workflow n8n ou configurer manuellement",
+
+  "exemple_workflow_n8n": {
+    "description": "Workflow n8n : Webhook Snort → ML Scoring → Enrichissement",
+    "nodes": [
+
+      {
+        "_comment": "Nœud 1 : Appel à l'API ML /predict",
+        "name": "IDS ML — Classifier Alerte",
+        "type": "n8n-nodes-base.httpRequest",
+        "position": [600, 300],
+        "parameters": {
+          "method": "POST",
+          "url": "http://localhost:8000/predict",
+          "sendHeaders": true,
+          "headerParameters": {
+            "parameters": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "sendBody": true,
+          "bodyParameters": {
+            "parameters": [
+              {
+                "name": "body",
+                "value": "={{ JSON.stringify({ src_ip: $json.src_ip, dest_ip: $json.dest_ip, src_port: $json.src_port || 0, dest_port: $json.dest_port || 0, protocol: $json.protocol || 'TCP', signature_id: $json.signature_id || 'unknown', signature_msg: $json.signature_msg || '', priority: $json.priority || 3, packet_size: $json.packet_size || 0, timestamp: $json.timestamp || new Date().toISOString() }) }}"
+              }
+            ]
+          },
+          "specifyBody": "json",
+          "jsonBody": "={{ JSON.stringify({ \"src_ip\": $json.src_ip, \"dest_ip\": $json.dest_ip, \"src_port\": Number($json.src_port) || 0, \"dest_port\": Number($json.dest_port) || 0, \"protocol\": $json.protocol || \"TCP\", \"signature_id\": String($json.signature_id) || \"unknown\", \"signature_msg\": $json.signature_msg || \"\", \"priority\": Number($json.priority) || 3, \"packet_size\": Number($json.packet_size) || 0, \"timestamp\": $json.timestamp || new Date().toISOString() }) }}",
+          "options": {
+            "timeout": 5000,
+            "fullResponse": false
+          }
+        }
+      },
+
+      {
+        "_comment": "Nœud 2 : Switch conditionnel basé sur la classification ML",
+        "name": "Router — Vrai/Faux Positif",
+        "type": "n8n-nodes-base.switch",
+        "position": [800, 300],
+        "parameters": {
+          "rules": {
+            "rules": [
+              {
+                "_comment": "Si true_positive avec haute confiance → enrichir",
+                "conditions": {
+                  "conditions": [
+                    {
+                      "leftValue": "={{ $json.classification }}",
+                      "rightValue": "true_positive",
+                      "operator": {
+                        "type": "string",
+                        "operation": "equals"
+                      }
+                    },
+                    {
+                      "leftValue": "={{ $json.confiance }}",
+                      "rightValue": "high",
+                      "operator": {
+                        "type": "string",
+                        "operation": "equals"
+                      }
+                    }
+                  ]
+                },
+                "output": 0
+              },
+              {
+                "_comment": "Si true_positive avec confiance moyenne → enrichir avec priorité basse",
+                "conditions": {
+                  "conditions": [
+                    {
+                      "leftValue": "={{ $json.classification }}",
+                      "rightValue": "true_positive",
+                      "operator": {
+                        "type": "string",
+                        "operation": "equals"
+                      }
+                    }
+                  ]
+                },
+                "output": 1
+              },
+              {
+                "_comment": "Si false_positive → logger et ignorer",
+                "conditions": {
+                  "conditions": [
+                    {
+                      "leftValue": "={{ $json.classification }}",
+                      "rightValue": "false_positive",
+                      "operator": {
+                        "type": "string",
+                        "operation": "equals"
+                      }
+                    }
+                  ]
+                },
+                "output": 2
+              }
+            ]
+          }
+        }
+      }
+    ],
+
+    "connections": {
+      "IDS ML — Classifier Alerte": {
+        "main": [
+          [
+            {
+              "node": "Router — Vrai/Faux Positif",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    }
+  },
+
+  "exemple_body_requete": {
+    "_comment": "Exemple de body JSON envoyé à POST /predict",
+    "src_ip": "192.168.1.105",
+    "dest_ip": "203.0.113.50",
+    "src_port": 54321,
+    "dest_port": 443,
+    "protocol": "TCP",
+    "signature_id": "1:2024897:1",
+    "signature_msg": "ET SCAN Potential SSH Scan OUTBOUND",
+    "priority": 2,
+    "packet_size": 1460,
+    "timestamp": "2024-01-15T14:30:00Z"
+  },
+
+  "exemple_reponse": {
+    "_comment": "Exemple de réponse JSON retournée par POST /predict",
+    "classification": "true_positive",
+    "probabilite": 0.8734,
+    "confiance": "high",
+    "details": {
+      "0": 0.1266,
+      "1": 0.8734
+    }
+  },
+
+  "exemple_curl": {
+    "_comment": "Commandes curl pour tester l'API",
+    "predict": "curl -X POST http://localhost:8000/predict -H 'Content-Type: application/json' -d '{\"src_ip\":\"192.168.1.105\",\"dest_ip\":\"203.0.113.50\",\"src_port\":54321,\"dest_port\":443,\"protocol\":\"TCP\",\"signature_id\":\"1:2024897:1\",\"signature_msg\":\"ET SCAN Potential SSH Scan\",\"priority\":2,\"packet_size\":1460}'",
+    "health": "curl http://localhost:8000/health",
+    "retrain": "curl -X POST 'http://localhost:8000/retrain?derniers_jours=30' -H 'X-API-Key: changeme-ids-ml-secret-key'"
+  }
+}

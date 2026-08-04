@@ -1,0 +1,6 @@
+# Ce répertoire contient les datasets d'entraînement
+# Placez-y vos fichiers :
+#   - KDDTrain+.txt       (NSL-KDD)
+#   - KDDTest+.txt        (NSL-KDD test)
+#   - *.csv               (CICIDS2017)
+#   - features_extraites.csv  (extrait depuis Elasticsearch)

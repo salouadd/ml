@@ -1,0 +1,5 @@
+# Ce répertoire contient les modèles ML sérialisés (.joblib)
+# Fichiers générés automatiquement par l'entraînement :
+#   - ids_model.joblib                (modèle RandomForest/XGBoost)
+#   - preprocessing_pipeline.joblib   (pipeline scikit-learn)
+#   - metadata.json                   (métriques et métadonnées)
